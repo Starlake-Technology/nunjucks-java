@@ -1,0 +1,28 @@
+<h1>{{ title | upper }}</h1>
+
+{% if showIntro %}
+<div class="intro">
+    <p>Welcome back, {{ user.name | capitalize }}!</p>
+    <p>You have {{ user.notifications }} notification{{ "s" if user.notifications != 1 else "" }}.</p>
+</div>
+{% endif %}
+
+<ul class="items">
+{% for item in items %}
+    <li class="{{ "active" if item.active else "inactive" }}">
+        {{ loop.index }}. {{ item.name | trim }} - ${{ item.price }}
+        {% if item.onSale %}
+            <span class="sale">SALE!</span>
+        {% endif %}
+    </li>
+{% endfor %}
+</ul>
+
+{% if items | length == 0 %}
+    <p>No items found.</p>
+{% endif %}
+
+<footer>
+    <p>{{ footerText | default("Default footer text") }}</p>
+    <p>Total items: {{ items | length }}</p>
+</footer>

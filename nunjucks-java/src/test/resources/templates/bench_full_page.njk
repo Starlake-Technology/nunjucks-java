@@ -1,0 +1,94 @@
+{% extends "bench_full_base.njk" %}
+{% import "bench_full_macros.njk" as ui %}
+
+{% block title %}{{ pageTitle }} - {{ siteName }}{% endblock %}
+
+{% block head %}
+    {{ super() }}
+    <link rel="stylesheet" href="/css/products.css">
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>{{ pageTitle | upper }}</h1>
+    <p>{{ pageDescription | trim }}</p>
+    {% if breadcrumbs %}
+    <nav class="breadcrumbs">
+        {% for crumb in breadcrumbs %}
+            {% if not loop.last %}
+                <a href="{{ crumb.url }}">{{ crumb.label }}</a> &raquo;
+            {% else %}
+                <span>{{ crumb.label }}</span>
+            {% endif %}
+        {% endfor %}
+    </nav>
+    {% endif %}
+</div>
+
+{% if featuredProducts | length > 0 %}
+<section class="featured">
+    <h2>Featured Products</h2>
+    <div class="grid">
+        {% for product in featuredProducts %}
+            {{ ui.card(product.name, product.description, product.tags) }}
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
+
+<section class="products">
+    <h2>All Products ({{ products | length }})</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Name</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for product in products %}
+            <tr class="{{ "even" if loop.index0 % 2 == 0 else "odd" }}">
+                <td>{{ loop.index }}</td>
+                <td>{{ product.name | capitalize }}</td>
+                <td>{{ product.category | default("Uncategorized") }}</td>
+                <td>${{ product.price }}</td>
+                <td>
+                    {% if product.inStock %}
+                        <span class="in-stock">In Stock</span>
+                    {% else %}
+                        <span class="out-of-stock">Out of Stock</span>
+                    {% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+{% if totalPages > 1 %}
+    {{ ui.pagination(currentPage, totalPages) }}
+{% endif %}
+
+<section class="stats">
+    <h2>Statistics</h2>
+    <dl>
+        <dt>Total Products</dt>
+        <dd>{{ products | length }}</dd>
+        <dt>Categories</dt>
+        <dd>{{ categories | join(", ") }}</dd>
+    </dl>
+</section>
+{% endblock %}
+
+{% block footer %}
+<div class="footer-extra">
+    <p>Last updated: {{ lastUpdated }}</p>
+    {% for link in footerLinks %}
+        <a href="{{ link.url }}">{{ link.label }}</a>
+        {% if not loop.last %} | {% endif %}
+    {% endfor %}
+</div>
+{% endblock %}

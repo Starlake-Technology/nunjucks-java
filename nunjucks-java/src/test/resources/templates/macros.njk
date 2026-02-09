@@ -1,0 +1,7 @@
+{% macro input(name, value="", type="text") %}
+<input type="{{ type }}" name="{{ name }}" value="{{ value }}">
+{% endmacro %}
+
+{% macro textarea(name, value="") %}
+<textarea name="{{ name }}">{{ value }}</textarea>
+{% endmacro %}

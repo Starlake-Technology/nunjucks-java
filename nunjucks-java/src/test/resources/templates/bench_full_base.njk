@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ siteName }}{% endblock %}</title>
+    {% block head %}
+    <link rel="stylesheet" href="/css/main.css">
+    {% endblock %}
+</head>
+<body>
+    <nav>
+        <a href="/" class="logo">{{ siteName }}</a>
+        <ul>
+        {% for link in navLinks %}
+            <li><a href="{{ link.url }}">{{ link.label }}</a></li>
+        {% endfor %}
+        </ul>
+    </nav>
+
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer>
+        <p>&copy; {{ year }} {{ siteName }}. All rights reserved.</p>
+        {% block footer %}{% endblock %}
+    </footer>
+</body>
+</html>

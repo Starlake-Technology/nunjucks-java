@@ -1,0 +1,31 @@
+{% macro card(title, description, tags) %}
+<div class="card">
+    <h3>{{ title | capitalize }}</h3>
+    <p>{{ description | truncate(100) }}</p>
+    {% if tags %}
+    <div class="tags">
+        {% for tag in tags %}
+            <span class="tag">{{ tag | lower }}</span>
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>
+{% endmacro %}
+
+{% macro pagination(currentPage, totalPages) %}
+<nav class="pagination">
+    {% if currentPage > 1 %}
+        <a href="?page={{ currentPage - 1 }}">Previous</a>
+    {% endif %}
+    {% for p in range(1, totalPages + 1) %}
+        {% if p == currentPage %}
+            <span class="current">{{ p }}</span>
+        {% else %}
+            <a href="?page={{ p }}">{{ p }}</a>
+        {% endif %}
+    {% endfor %}
+    {% if currentPage < totalPages %}
+        <a href="?page={{ currentPage + 1 }}">Next</a>
+    {% endif %}
+</nav>
+{% endmacro %}
