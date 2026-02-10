@@ -2,3 +2,4 @@
 /spring-boot-starter-nunjucks/target/
 /.idea/
 **.iml
+/nunjucks-demo-petclinic/target/

@@ -9,7 +9,13 @@ public class BuiltinFilters {
 
     private BuiltinFilters() {}
 
+    private static final Map<String, NunjucksFilter> INSTANCE = buildAll();
+
     public static Map<String, NunjucksFilter> getAll() {
+        return INSTANCE;
+    }
+
+    private static Map<String, NunjucksFilter> buildAll() {
         Map<String, NunjucksFilter> filters = new HashMap<>();
 
         // String filters
@@ -348,11 +354,31 @@ public class BuiltinFilters {
 
     public static String escapeHtml(String s) {
         if (s == null) return "";
-        return s.replace("&", "&amp;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;")
-                .replace("\"", "&quot;")
-                .replace("'", "&#39;");
+        int len = s.length();
+        // Fast path: check if escaping is needed at all
+        boolean needsEscape = false;
+        for (int i = 0; i < len; i++) {
+            char c = s.charAt(i);
+            if (c == '&' || c == '<' || c == '>' || c == '"' || c == '\'') {
+                needsEscape = true;
+                break;
+            }
+        }
+        if (!needsEscape) return s;
+        // Single-pass escape
+        StringBuilder sb = new StringBuilder(len + 16);
+        for (int i = 0; i < len; i++) {
+            char c = s.charAt(i);
+            switch (c) {
+                case '&': sb.append("&amp;"); break;
+                case '<': sb.append("&lt;"); break;
+                case '>': sb.append("&gt;"); break;
+                case '"': sb.append("&quot;"); break;
+                case '\'': sb.append("&#39;"); break;
+                default: sb.append(c);
+            }
+        }
+        return sb.toString();
     }
 
     public static String toString(Object v) {

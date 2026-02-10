@@ -1,0 +1,81 @@
+{% extends "layout.njk" %}
+
+{% block nav_owners %}active{% endblock %}
+{% block title %}Owner Details{% endblock %}
+
+{% block content %}
+<h2>Owner Information</h2>
+
+<table class="table table-detail">
+    <tr>
+        <th>Name</th>
+        <td><strong>{{ owner.firstName }} {{ owner.lastName }}</strong></td>
+    </tr>
+    <tr>
+        <th>Address</th>
+        <td>{{ owner.address }}</td>
+    </tr>
+    <tr>
+        <th>City</th>
+        <td>{{ owner.city }}</td>
+    </tr>
+    <tr>
+        <th>Telephone</th>
+        <td>{{ owner.telephone }}</td>
+    </tr>
+</table>
+
+<a href="/owners/{{ owner.id }}/edit" class="btn btn-primary">Edit Owner</a>
+<a href="/owners/{{ owner.id }}/pets/new" class="btn btn-success">Add New Pet</a>
+
+<br><br>
+
+<h2>Pets and Visits</h2>
+
+{% for pet in owner.pets %}
+<div class="card">
+    <div class="card-header">
+        <h3>{{ pet.name }}</h3>
+    </div>
+    <div class="card-body">
+        <table class="table table-detail">
+            <tr>
+                <th>Birth Date</th>
+                <td>{{ pet.birthDate }}</td>
+            </tr>
+            <tr>
+                <th>Type</th>
+                <td>{{ pet.type.name | capitalize }}</td>
+            </tr>
+        </table>
+
+        <h4>Visits</h4>
+        {% if pet.visits | length > 0 %}
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Description</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for visit in pet.visits %}
+                <tr>
+                    <td>{{ visit.date }}</td>
+                    <td>{{ visit.description }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p>No visits recorded yet.</p>
+        {% endif %}
+
+        <a href="/owners/{{ owner.id }}/pets/{{ pet.id }}/edit" class="btn btn-primary btn-sm">Edit Pet</a>
+        <a href="/owners/{{ owner.id }}/pets/{{ pet.id }}/visits/new" class="btn btn-success btn-sm">Add Visit</a>
+    </div>
+</div>
+{% else %}
+<p>No pets registered yet.</p>
+{% endfor %}
+{% endblock %}

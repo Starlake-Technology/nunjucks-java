@@ -1,0 +1,21 @@
+{# Reusable form field macro #}
+{% macro inputField(name, label, type, value) %}
+<div class="form-group">
+    <label for="{{ name }}">{{ label }}</label>
+    <input type="{{ type | default('text') }}" id="{{ name }}" name="{{ name }}"
+           value="{{ value | default('') }}" class="form-control">
+</div>
+{% endmacro %}
+
+{% macro selectField(name, label, options, selectedId) %}
+<div class="form-group">
+    <label for="{{ name }}">{{ label }}</label>
+    <select id="{{ name }}" name="{{ name }}" class="form-control">
+        {% for option in options %}
+        <option value="{{ option.id }}"{% if option.id == selectedId %} selected{% endif %}>
+            {{ option.name | capitalize }}
+        </option>
+        {% endfor %}
+    </select>
+</div>
+{% endmacro %}

@@ -1,0 +1,23 @@
+{% extends "layout.njk" %}
+
+{% block nav_error %}active{% endblock %}
+{% block title %}Error{% endblock %}
+
+{% block content %}
+<h2>Something happened...</h2>
+
+<div class="alert alert-danger">
+    <p>An error occurred while processing your request.</p>
+    {% if status %}
+    <p><strong>Status:</strong> {{ status }}</p>
+    {% endif %}
+    {% if error %}
+    <p><strong>Error:</strong> {{ error }}</p>
+    {% endif %}
+    {% if message %}
+    <p><strong>Message:</strong> {{ message }}</p>
+    {% endif %}
+</div>
+
+<a href="/" class="btn btn-primary">Go Home</a>
+{% endblock %}

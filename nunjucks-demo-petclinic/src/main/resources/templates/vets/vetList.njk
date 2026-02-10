@@ -1,0 +1,35 @@
+{% extends "layout.njk" %}
+
+{% block nav_vets %}active{% endblock %}
+{% block title %}Veterinarians{% endblock %}
+
+{% block content %}
+<h2>Veterinarians</h2>
+
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Name</th>
+            <th>Specialties</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for vet in vets %}
+        <tr>
+            <td>{{ vet.firstName }} {{ vet.lastName }}</td>
+            <td>
+                {% if vet.specialties | length > 0 %}
+                    {% for specialty in vet.specialties %}
+                        <span class="badge">{{ specialty.name | capitalize }}</span>
+                    {% endfor %}
+                {% else %}
+                    <span class="badge badge-none">none</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<p>{{ vets | length }} vet{{ "s" if vets | length != 1 else "" }} found.</p>
+{% endblock %}

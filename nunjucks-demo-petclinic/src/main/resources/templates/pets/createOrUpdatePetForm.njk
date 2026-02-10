@@ -1,0 +1,23 @@
+{% extends "layout.njk" %}
+{% import "fragments/formMacros.njk" as form %}
+
+{% block nav_owners %}active{% endblock %}
+{% block title %}{% if isNew %}New Pet{% else %}Edit Pet{% endif %}{% endblock %}
+
+{% block content %}
+<h2>{% if isNew %}New Pet{% else %}Edit Pet{% endif %}</h2>
+<h3>Owner: {{ owner.firstName }} {{ owner.lastName }}</h3>
+
+<form action="{% if isNew %}/owners/{{ owner.id }}/pets/new{% else %}/owners/{{ owner.id }}/pets/{{ pet.id }}/edit{% endif %}"
+      method="post" class="form">
+    {{ form.inputField("name", "Name", "text", pet.name) }}
+    {{ form.inputField("birthDate", "Birth Date", "date", pet.birthDate) }}
+    {{ form.selectField("typeId", "Type", types, pet.type.id if pet.type else 0) }}
+
+    <div class="form-group">
+        <button type="submit" class="btn btn-primary">
+            {% if isNew %}Add Pet{% else %}Update Pet{% endif %}
+        </button>
+    </div>
+</form>
+{% endblock %}

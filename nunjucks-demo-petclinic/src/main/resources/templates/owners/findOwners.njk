@@ -1,0 +1,25 @@
+{% extends "layout.njk" %}
+
+{% block nav_owners %}active{% endblock %}
+{% block title %}Find Owners{% endblock %}
+
+{% block content %}
+<h2>Find Owners</h2>
+
+<form action="/owners" method="get" class="form-inline">
+    <div class="form-group">
+        <label for="lastName">Last name</label>
+        <input type="text" id="lastName" name="lastName" class="form-control" placeholder="Enter last name">
+    </div>
+    <button type="submit" class="btn btn-primary">Find Owner</button>
+</form>
+
+{% if notFound %}
+<div class="alert alert-warning">
+    <p>No owners found matching that name.</p>
+</div>
+{% endif %}
+
+<br>
+<a href="/owners/new" class="btn btn-success">Add Owner</a>
+{% endblock %}

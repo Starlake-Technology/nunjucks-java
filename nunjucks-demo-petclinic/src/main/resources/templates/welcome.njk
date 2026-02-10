@@ -1,0 +1,26 @@
+{% extends "layout.njk" %}
+
+{% block nav_home %}active{% endblock %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<h2>Welcome</h2>
+<div class="row">
+    <div class="welcome-image">
+        <span class="pets-icon">🐶🐱🐦🐍🦎🐹</span>
+    </div>
+    <p>Welcome to the <strong>Nunjucks PetClinic</strong> demo application.</p>
+    <p>This application demonstrates the use of
+        <a href="https://mozilla.github.io/nunjucks/">Nunjucks</a> templates rendered by a
+        <strong>pure Java</strong> engine integrated with <strong>Spring Boot</strong>.</p>
+    <p>It showcases template features including:</p>
+    <ul>
+        <li>Template inheritance (<code>extends</code> / <code>block</code>)</li>
+        <li>Loops (<code>for</code>) with the <code>loop</code> variable</li>
+        <li>Conditionals (<code>if</code> / <code>elif</code> / <code>else</code>)</li>
+        <li>Filters (<code>capitalize</code>, <code>length</code>, <code>default</code>, etc.)</li>
+        <li>Includes</li>
+        <li>Macros</li>
+    </ul>
+</div>
+{% endblock %}

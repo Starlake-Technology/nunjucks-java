@@ -8,9 +8,15 @@ import uk.starlake.nunjucks.parser.node.*;
 
 import java.lang.reflect.Method;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
 public class Renderer {
+
+    // Cache for reflection-based property access: Class+propertyName -> Method
+    private static final ConcurrentHashMap<String, Optional<Method>> PROPERTY_CACHE = new ConcurrentHashMap<>();
+    // Reusable empty args list for filters with no arguments
+    private static final List<Object> EMPTY_ARGS = Collections.emptyList();
 
     private final Map<String, NunjucksFilter> filters;
     private final Map<String, Object> globals;
@@ -38,6 +44,10 @@ public class Renderer {
     }
 
     private String renderWithInheritance(TemplateNode template, Context ctx) {
+        // Execute non-block nodes (imports, sets, macros) from the child template
+        // so they are available inside block content, matching nunjucks.js behavior
+        executeNonBlockNodes(template, ctx);
+
         Map<String, List<Node>> childBlocks = collectBlocks(template);
         String parentName = template.getExtendsNode().getTemplateName();
         TemplateNode parentTemplate = resolveTemplate(parentName);
@@ -84,6 +94,21 @@ public class Renderer {
         for (Node node : template.getBody()) {
             if (node instanceof BlockNode) {
                 blocks.put(((BlockNode) node).getName(), ((BlockNode) node).getBody());
+            }
+        }
+    }
+
+    private void executeNonBlockNodes(TemplateNode template, Context ctx) {
+        StringBuilder dummy = new StringBuilder();
+        for (Node node : template.getBody()) {
+            if (node instanceof ImportNode) {
+                renderImport((ImportNode) node, ctx);
+            } else if (node instanceof FromImportNode) {
+                renderFromImport((FromImportNode) node, ctx);
+            } else if (node instanceof SetNode) {
+                renderSet((SetNode) node, ctx, dummy);
+            } else if (node instanceof MacroNode) {
+                renderMacro((MacroNode) node, ctx);
             }
         }
     }
@@ -166,8 +191,14 @@ public class Renderer {
 
     private void renderFor(ForNode node, Context ctx, StringBuilder sb) {
         Object iterableObj = evaluate(node.getIterable(), ctx);
-        List<Map.Entry<Object, Object>> entries = toIterable(iterableObj);
 
+        // Optimized: render directly from List without wrapping in Entry objects
+        if (iterableObj instanceof List) {
+            renderForList((List<?>) iterableObj, node, ctx, sb);
+            return;
+        }
+
+        List<Map.Entry<Object, Object>> entries = toIterable(iterableObj);
         if (entries.isEmpty()) {
             if (node.getElseBody() != null && !node.getElseBody().isEmpty()) {
                 renderNodes(node.getElseBody(), ctx, sb);
@@ -176,25 +207,40 @@ public class Renderer {
         }
 
         int length = entries.size();
+        String keyName = node.getKeyName();
+        LoopVar loop = new LoopVar(length);
         for (int i = 0; i < length; i++) {
             Map.Entry<Object, Object> entry = entries.get(i);
             Context loopCtx = ctx.child();
             loopCtx.set(node.getValueName(), entry.getValue());
-            if (node.getKeyName() != null) {
-                loopCtx.set(node.getKeyName(), entry.getKey());
+            if (keyName != null) {
+                loopCtx.set(keyName, entry.getKey());
             }
-
-            // Loop variable
-            Map<String, Object> loop = new LinkedHashMap<>();
-            loop.put("index", i + 1);
-            loop.put("index0", i);
-            loop.put("first", i == 0);
-            loop.put("last", i == length - 1);
-            loop.put("length", length);
-            loop.put("revindex", length - i);
-            loop.put("revindex0", length - i - 1);
+            loop.update(i);
             loopCtx.set("loop", loop);
+            renderNodes(node.getBody(), loopCtx, sb);
+        }
+    }
 
+    private void renderForList(List<?> list, ForNode node, Context ctx, StringBuilder sb) {
+        int length = list.size();
+        if (length == 0) {
+            if (node.getElseBody() != null && !node.getElseBody().isEmpty()) {
+                renderNodes(node.getElseBody(), ctx, sb);
+            }
+            return;
+        }
+
+        String keyName = node.getKeyName();
+        LoopVar loop = new LoopVar(length);
+        for (int i = 0; i < length; i++) {
+            Context loopCtx = ctx.child();
+            loopCtx.set(node.getValueName(), list.get(i));
+            if (keyName != null) {
+                loopCtx.set(keyName, i);
+            }
+            loop.update(i);
+            loopCtx.set("loop", loop);
             renderNodes(node.getBody(), loopCtx, sb);
         }
     }
@@ -476,21 +522,39 @@ public class Renderer {
 
     private Object getProperty(Object obj, String name) {
         if (obj == null) return null;
+        Class<?> clazz = obj.getClass();
+        String cacheKey = clazz.getName() + '#' + name;
+        Optional<Method> cached = PROPERTY_CACHE.get(cacheKey);
+        if (cached != null) {
+            if (cached.isPresent()) {
+                try {
+                    return cached.get().invoke(obj);
+                } catch (Exception e) {
+                    return null;
+                }
+            }
+            // Cached as absent - try field
+            try {
+                return clazz.getField(name).get(obj);
+            } catch (Exception e) {
+                return null;
+            }
+        }
+        // Not cached yet - resolve and cache
+        String capitalized = Character.toUpperCase(name.charAt(0)) + name.substring(1);
         try {
-            // Try getter method
-            String getterName = "get" + Character.toUpperCase(name.charAt(0)) + name.substring(1);
-            Method getter = obj.getClass().getMethod(getterName);
+            Method getter = clazz.getMethod("get" + capitalized);
+            PROPERTY_CACHE.put(cacheKey, Optional.of(getter));
             return getter.invoke(obj);
         } catch (Exception e) {
             try {
-                // Try is-getter for booleans
-                String isGetterName = "is" + Character.toUpperCase(name.charAt(0)) + name.substring(1);
-                Method isGetter = obj.getClass().getMethod(isGetterName);
+                Method isGetter = clazz.getMethod("is" + capitalized);
+                PROPERTY_CACHE.put(cacheKey, Optional.of(isGetter));
                 return isGetter.invoke(obj);
             } catch (Exception e2) {
+                PROPERTY_CACHE.put(cacheKey, Optional.empty());
                 try {
-                    // Try direct field access
-                    return obj.getClass().getField(name).get(obj);
+                    return clazz.getField(name).get(obj);
                 } catch (Exception e3) {
                     return null;
                 }
@@ -500,9 +564,15 @@ public class Renderer {
 
     private Object evaluateFunctionCall(FunctionCall expr, Context ctx) {
         Object callee = evaluate(expr.getCallee(), ctx);
-        List<Object> args = new ArrayList<>();
-        for (Expression arg : expr.getArguments()) {
-            args.add(evaluate(arg, ctx));
+        List<Expression> argExprs = expr.getArguments();
+        List<Object> args;
+        if (argExprs.isEmpty()) {
+            args = EMPTY_ARGS;
+        } else {
+            args = new ArrayList<>(argExprs.size());
+            for (Expression arg : argExprs) {
+                args.add(evaluate(arg, ctx));
+            }
         }
 
         if (callee instanceof MacroDef) {
@@ -546,7 +616,7 @@ public class Renderer {
         return null;
     }
 
-    private String invokeMacro(MacroDef macro, List<Object> args) {
+    private SafeString invokeMacro(MacroDef macro, List<Object> args) {
         Context macroCtx = macro.context.child();
         List<MacroNode.MacroArg> macroArgs = macro.node.getArgs();
         for (int i = 0; i < macroArgs.size(); i++) {
@@ -561,7 +631,7 @@ public class Renderer {
         }
         StringBuilder sb = new StringBuilder();
         renderNodes(macro.node.getBody(), macroCtx, sb);
-        return new SafeString(sb.toString()).getValue();
+        return new SafeString(sb.toString());
     }
 
     private String invokeSuperBlock(SuperCallable superCallable) {
@@ -582,8 +652,12 @@ public class Renderer {
         if (filter == null) {
             throw new TemplateRenderException("Unknown filter: " + filterName);
         }
-        List<Object> args = new ArrayList<>();
-        for (Expression arg : expr.getArguments()) {
+        List<Expression> argExprs = expr.getArguments();
+        if (argExprs.isEmpty()) {
+            return filter.apply(target, EMPTY_ARGS);
+        }
+        List<Object> args = new ArrayList<>(argExprs.size());
+        for (Expression arg : argExprs) {
             args.add(evaluate(arg, ctx));
         }
         return filter.apply(target, args);
@@ -773,6 +847,66 @@ public class Renderer {
                 return "";
             }
             return sep;
+        }
+    }
+
+    /**
+     * Mutable loop variable object reused across for-loop iterations to avoid
+     * creating a new HashMap on every iteration. Implements Map interface for
+     * compatibility with member access via map.get().
+     */
+    static class LoopVar extends AbstractMap<String, Object> {
+        private final int length;
+        private int index0;
+
+        LoopVar(int length) {
+            this.length = length;
+        }
+
+        void update(int i) {
+            this.index0 = i;
+        }
+
+        @Override
+        public Object get(Object key) {
+            if (key instanceof String) {
+                switch ((String) key) {
+                    case "index": return index0 + 1;
+                    case "index0": return index0;
+                    case "first": return index0 == 0;
+                    case "last": return index0 == length - 1;
+                    case "length": return length;
+                    case "revindex": return length - index0;
+                    case "revindex0": return length - index0 - 1;
+                }
+            }
+            return null;
+        }
+
+        @Override
+        public boolean containsKey(Object key) {
+            if (key instanceof String) {
+                switch ((String) key) {
+                    case "index": case "index0": case "first": case "last":
+                    case "length": case "revindex": case "revindex0":
+                        return true;
+                }
+            }
+            return false;
+        }
+
+        @Override
+        public Set<Entry<String, Object>> entrySet() {
+            // Fallback for iteration - rarely used in templates
+            Map<String, Object> map = new LinkedHashMap<>();
+            map.put("index", index0 + 1);
+            map.put("index0", index0);
+            map.put("first", index0 == 0);
+            map.put("last", index0 == length - 1);
+            map.put("length", length);
+            map.put("revindex", length - index0);
+            map.put("revindex0", length - index0 - 1);
+            return map.entrySet();
         }
     }
 }

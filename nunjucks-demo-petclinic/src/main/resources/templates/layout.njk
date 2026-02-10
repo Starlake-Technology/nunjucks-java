@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}PetClinic{% endblock %} :: Nunjucks PetClinic</title>
+    <link rel="stylesheet" href="/css/petclinic.css">
+</head>
+<body>
+<nav class="navbar">
+    <div class="container">
+        <a class="navbar-brand" href="/">
+            <span class="brand-icon">🐾</span> PetClinic
+        </a>
+        <ul class="nav-links">
+            <li><a href="/" class="{% block nav_home %}{% endblock %}">Home</a></li>
+            <li><a href="/owners/find" class="{% block nav_owners %}{% endblock %}">Find Owners</a></li>
+            <li><a href="/vets" class="{% block nav_vets %}{% endblock %}">Veterinarians</a></li>
+            <li><a href="/oups" class="{% block nav_error %}{% endblock %}">Error</a></li>
+        </ul>
+    </div>
+</nav>
+
+<div class="container main-content">
+    {% block content %}{% endblock %}
+</div>
+
+<footer class="footer">
+    <div class="container">
+        <p>Nunjucks PetClinic Demo &mdash; Powered by
+            <a href="https://github.com/starlake-technology/nunjucks-java">nunjucks-java</a> &amp; Spring Boot</p>
+    </div>
+</footer>
+</body>
+</html>

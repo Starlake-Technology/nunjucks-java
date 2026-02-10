@@ -1,0 +1,23 @@
+{% extends "layout.njk" %}
+{% import "fragments/formMacros.njk" as form %}
+
+{% block nav_owners %}active{% endblock %}
+{% block title %}{% if isNew %}New Owner{% else %}Edit Owner{% endif %}{% endblock %}
+
+{% block content %}
+<h2>{% if isNew %}New Owner{% else %}Edit Owner{% endif %}</h2>
+
+<form action="{% if isNew %}/owners/new{% else %}/owners/{{ owner.id }}/edit{% endif %}" method="post" class="form">
+    {{ form.inputField("firstName", "First Name", "text", owner.firstName) }}
+    {{ form.inputField("lastName", "Last Name", "text", owner.lastName) }}
+    {{ form.inputField("address", "Address", "text", owner.address) }}
+    {{ form.inputField("city", "City", "text", owner.city) }}
+    {{ form.inputField("telephone", "Telephone", "text", owner.telephone) }}
+
+    <div class="form-group">
+        <button type="submit" class="btn btn-primary">
+            {% if isNew %}Add Owner{% else %}Update Owner{% endif %}
+        </button>
+    </div>
+</form>
+{% endblock %}
